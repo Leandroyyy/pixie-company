@@ -185,7 +185,8 @@ export async function fetchWithAuth(
     const refreshToken = getRefreshToken();
     if (!refreshToken) {
       clearTokens();
-      window.location.href = "/#/login";
+      window.location.hash = "#/login";
+      window.location.reload();
       throw new Error("Sessão expirada.");
     }
 
@@ -222,7 +223,8 @@ export async function fetchWithAuth(
     } catch (err) {
       processQueue(err as Error, null);
       clearTokens();
-      window.location.href = "/#/login";
+      window.location.hash = "#/login";
+      window.location.reload();
       throw new Error("Sessão expirada.");
     } finally {
       isRefreshing = false;
@@ -242,11 +244,17 @@ export async function fetchWithAuth(
     }
 
     if (response.status >= 400 && response.status < 500) {
-      window.dispatchEvent(
-        new CustomEvent("pixie:toast", {
-          detail: { title: errorMsg, description: errorDetail },
-        }),
-      );
+      // Ignorar 404 no GET de pix-keys (ocorre quando o cliente ainda não tem chave cadastrada)
+      const isPixKeys404 =
+        response.status === 404 && endpoint.includes("/api/pix-keys");
+
+      if (!isPixKeys404) {
+        window.dispatchEvent(
+          new CustomEvent("pixie:toast", {
+            detail: { title: errorMsg, description: errorDetail },
+          }),
+        );
+      }
     }
 
     throw new Error(errorMsg);

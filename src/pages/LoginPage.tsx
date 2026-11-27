@@ -1,5 +1,5 @@
 import { Hexagon } from "lucide-react";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { Navigate, useNavigate } from "react-router-dom";
 import { Card } from "../components/ui/Card";
 import { useAuth } from "../contexts/AuthContext";
@@ -9,6 +9,10 @@ import { API_BASE_URL } from "../lib/api";
 export default function LoginPage() {
   const { isAuthenticated, login } = useAuth();
   const navigate = useNavigate();
+
+  useEffect(() => {
+    document.title = "Entrar · Pixie";
+  }, []);
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");

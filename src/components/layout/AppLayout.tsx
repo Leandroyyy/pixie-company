@@ -1,5 +1,5 @@
 import { MailWarning, Settings2 } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Outlet, useLocation } from "react-router-dom";
 import { useAuth } from "../../contexts/AuthContext";
 import { resendVerification } from "../../lib/api";
@@ -36,7 +36,11 @@ export function AppLayout() {
   const [navOpen, setNavOpen] = useState(false);
   const { pathname } = useLocation();
   const meta = routeMeta[pathname] ?? fallbackMeta;
-  const { owner } = useAuth();
+  const { owner, account } = useAuth();
+
+  useEffect(() => {
+    document.title = `${meta.title} · Pixie`;
+  }, [meta.title]);
 
   return (
     <div className="flex h-full min-h-[720px] w-full bg-stone-50">
@@ -62,7 +66,7 @@ export function AppLayout() {
               </button>
             </div>
 
-            {owner && !owner.emailVerified && (
+            {account?.status === "pendente_verificacao" && owner && (
               <div className="mb-5 rounded-md border border-amber-200 bg-amber-50 p-4 sm:mb-6">
                 <div className="flex">
                   <div className="shrink-0">
@@ -114,10 +118,11 @@ function ResendTokenButton() {
             new CustomEvent("pixie:toast", {
               detail: {
                 title: "Token reenviado",
-                description: "Verifique sua caixa de e-mail para ativar sua conta.",
+                description:
+                  "Verifique sua caixa de e-mail para ativar sua conta.",
                 type: "success",
               },
-            })
+            }),
           );
         } catch (err) {
           // Erros 4xx já são tratados pelo Toast global
@@ -128,7 +133,7 @@ function ResendTokenButton() {
       className={`rounded-md px-3 py-2 text-[13px] font-medium focus:outline-none focus:ring-2 focus:ring-amber-500 focus:ring-offset-2 focus:ring-offset-amber-50 transition-colors ${
         loading
           ? "bg-amber-200 text-amber-600 cursor-not-allowed"
-          : "bg-amber-100 text-amber-800 hover:bg-amber-200"
+          : "bg-amber-100 text-amber-800 hover:bg-amber-200 cursor-pointer"
       }`}
     >
       {loading ? "Reenviando..." : "Reenviar token"}

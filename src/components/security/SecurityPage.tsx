@@ -1,6 +1,5 @@
 import {
   AlertTriangle,
-  KeyRound,
   Save,
   ShieldCheck,
   Terminal,
@@ -8,6 +7,7 @@ import {
   UploadCloud,
 } from "lucide-react";
 import { useEffect, useState } from "react";
+import { useAuth } from "../../contexts/AuthContext";
 import {
   configureBankConnection,
   configurePixKey,
@@ -17,7 +17,7 @@ import {
   type BankConnectionStatus,
   type PixKeyType,
 } from "../../lib/api";
-import { nowHM } from "../../lib/helpers";
+import { formatDocument, nowHM } from "../../lib/helpers";
 import { Card } from "../ui/Card";
 import { Eyebrow } from "../ui/Eyebrow";
 import { StatusPill } from "../ui/StatusPill";
@@ -30,6 +30,7 @@ interface LogEntry {
 }
 
 export function SecurityPage() {
+  const { owner, account } = useAuth();
   const [crt, setCrt] = useState<string | null>(null);
   const [crtFile, setCrtFile] = useState<File | null>(null);
   const [key, setKey] = useState<string | null>(null);
@@ -150,7 +151,6 @@ export function SecurityPage() {
       addLog("Chave Pix atualizada com sucesso. PDVs recriando QR Codes...");
     } catch (err: any) {
       addLog(`Erro ao salvar chave Pix: ${err.message}`);
-      
     } finally {
       setSavingPix(false);
     }
@@ -204,9 +204,12 @@ export function SecurityPage() {
               <StatusPill status="pendente" />
             )}
           </div>
-          
+
           <div className="mb-5 text-[13px] leading-relaxed text-stone-500">
-            Para que o Pixie consiga identificar os pagamentos no seu extrato e confirmar recebimentos automaticamente, é <strong>obrigatório</strong> conectar as credenciais e certificados da API do seu Banco Inter.
+            Para que o Pixie consiga identificar os pagamentos no seu extrato e
+            confirmar recebimentos automaticamente, é{" "}
+            <strong>obrigatório</strong> conectar as credenciais e certificados
+            da API do seu Banco Inter.
           </div>
 
           <div className="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -306,7 +309,9 @@ export function SecurityPage() {
                   Chave Ativa
                 </div>
                 <div className="font-mono text-[13px] text-emerald-900 font-medium">
-                  {currentPixKey.key}
+                  {currentPixKey.type === "cpf" || currentPixKey.type === "cnpj"
+                    ? formatDocument(currentPixKey.key)
+                    : currentPixKey.key}
                 </div>
               </div>
               <div className="rounded bg-white border border-emerald-100 px-2 py-1 text-[11px] font-medium text-emerald-600 uppercase">
@@ -317,32 +322,69 @@ export function SecurityPage() {
             </div>
           )}
 
-          <div className="mb-3 flex flex-wrap gap-1.5 rounded-md bg-stone-100 p-1 ">
-            {(["cpf", "cnpj", "email", "telefone", "evp"] as const).map((t) => (
-              <button
-                key={t}
-                onClick={() => setPixKeyType(t)}
-                className={`flex-1 rounded px-2 py-1.5 text-[12px] font-medium capitalize transition-colors cursor-pointer ${
-                  pixKeyType === t
-                    ? "bg-white text-emerald-700 shadow-sm"
-                    : "text-stone-500 hover:text-stone-700"
-                }`}
-              >
-                {t === "evp" ? "Aleatória" : t}
-              </button>
-            ))}
-          </div>
-          <label className="mb-1.5 block text-[12px] font-medium text-stone-500">
-            {currentPixKey ? "Nova Chave" : "Chave"}
-          </label>
-          <div className="flex items-center gap-2 rounded-md border border-stone-200 px-3 py-2.5">
-            <KeyRound className="h-4 w-4 shrink-0 text-stone-400" />
-            <input
-              value={pixKey}
-              onChange={(e) => setPixKey(e.target.value)}
-              placeholder="Digite sua chave Pix"
-              className="w-full bg-transparent font-mono text-[13px] text-stone-700 outline-none"
-            />
+          {/* Nova Seleção de Chaves */}
+          <div className="mb-4">
+            <label className="mb-1.5 block text-[12px] font-medium text-stone-500">
+              {currentPixKey ? "Nova Chave" : "Selecione a Chave"}
+            </label>
+            <div className="flex flex-col gap-2">
+              {[
+                {
+                  id: "doc",
+                  type: (account?.document?.replace(/\D/g, "").length === 11
+                    ? "cpf"
+                    : "cnpj") as PixKeyType,
+                  label:
+                    account?.document?.replace(/\D/g, "").length === 11
+                      ? "CPF"
+                      : "CNPJ",
+                  value: account?.document?.replace(/\D/g, "") || "",
+                },
+                {
+                  id: "email",
+                  type: "email" as PixKeyType,
+                  label: "E-mail",
+                  value: owner?.email || "",
+                },
+              ].map((opt) => {
+                const isSelected =
+                  pixKeyType === opt.type && pixKey === opt.value;
+                return (
+                  <button
+                    key={opt.id}
+                    onClick={() => {
+                      setPixKeyType(opt.type);
+                      setPixKey(opt.value);
+                    }}
+                    className={`flex items-center justify-between rounded-md border px-3 py-2.5 text-left transition-all ${
+                      isSelected
+                        ? "border-emerald-500 bg-emerald-50 shadow-sm"
+                        : "border-stone-200 bg-white hover:border-stone-300"
+                    }`}
+                  >
+                    <div>
+                      <div
+                        className={`text-[11.5px] font-medium uppercase tracking-wider ${isSelected ? "text-emerald-700" : "text-stone-500"}`}
+                      >
+                        {opt.label}
+                      </div>
+                      <div
+                        className={`font-mono text-[13px] font-medium ${isSelected ? "text-emerald-900" : "text-stone-700"}`}
+                      >
+                        {opt.type === "cpf" || opt.type === "cnpj"
+                          ? formatDocument(opt.value)
+                          : opt.value}
+                      </div>
+                    </div>
+                    {isSelected && (
+                      <div className="flex h-5 w-5 items-center justify-center rounded-full bg-emerald-500 text-white">
+                        <ShieldCheck className="h-3 w-3" />
+                      </div>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
           </div>
 
           <div className="mt-4 flex flex-col sm:flex-row items-center gap-3">

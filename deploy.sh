@@ -14,7 +14,7 @@ echo "Iniciando processo de deploy da Pixie"
 echo "====================================="
 
 echo "1. Rodando o build de produção (npm run build)..."
-VITE_API_BASE_URL="https://gucoziy7jn4ikqrjcfur5nds4e.apigateway.sa-saopaulo-1.oci.customer-oci.com" npm run build
+VITE_API_BASE_URL="https://xns1j6gaee.execute-api.us-east-1.amazonaws.com" npm run build
 if [ $? -ne 0 ]; then
     echo "Erro: O build falhou. Abortando deploy."
     exit 1

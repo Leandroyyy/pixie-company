@@ -56,12 +56,19 @@ export function ToastContainer() {
             className={`pointer-events-auto flex w-full max-w-sm rounded-lg border p-4 shadow-lg ring-1 ${containerClasses}`}
           >
             <div className="shrink-0">
-              <AlertCircle className={`h-5 w-5 ${iconClasses}`} aria-hidden="true" />
+              <AlertCircle
+                className={`h-5 w-5 ${iconClasses}`}
+                aria-hidden="true"
+              />
             </div>
             <div className="ml-3 flex-1 pt-0.5">
-              <p className={`text-sm font-medium ${titleClasses}`}>{toast.title}</p>
+              <p className={`text-sm font-medium ${titleClasses}`}>
+                {toast.title}
+              </p>
               {toast.description && (
-                <p className={`mt-1 text-sm ${descClasses}`}>{toast.description}</p>
+                <p className={`mt-1 text-sm ${descClasses}`}>
+                  {toast.description}
+                </p>
               )}
             </div>
             <div className="ml-4 flex shrink-0">
